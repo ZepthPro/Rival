@@ -1,0 +1,305 @@
+local players = game:GetService("Players")
+local run = game:GetService("RunService")
+local core = game:GetService("CoreGui")
+local uis = game:GetService("UserInputService")
+local tween = game:GetService("TweenService")
+local lp = players.LocalPlayer
+
+-- cleanup old stuff
+if getgenv().rivals_conn then getgenv().rivals_conn:Disconnect() end
+if core:FindFirstChild("RivalsPro") then core.RivalsPro:Destroy() end
+
+local cfg = {
+    esp = true,
+    rainbow = false
+}
+
+-- ui setup
+local gui = Instance.new("ScreenGui")
+gui.Name = "Rivals Pro Safe Mode🫦"
+gui.Parent = core
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Parent = gui
+main.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+main.BorderSizePixel = 0
+main.Position = UDim2.new(0.5, -110, 0.5, -80)
+main.Size = UDim2.new(0, 220, 0, 160)
+
+local mc = Instance.new("UICorner")
+mc.CornerRadius = UDim.new(0, 8)
+mc.Parent = main
+
+local ms = Instance.new("UIStroke")
+ms.Color = Color3.fromRGB(50, 50, 60)
+ms.Thickness = 1.5
+ms.Parent = main
+
+local top = Instance.new("Frame")
+top.Parent = main
+top.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+top.BorderSizePixel = 0
+top.Size = UDim2.new(1, 0, 0, 30)
+
+local tc = Instance.new("UICorner")
+tc.CornerRadius = UDim.new(0, 8)
+tc.Parent = top
+
+local fix = Instance.new("Frame")
+fix.Parent = top
+fix.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+fix.BorderSizePixel = 0
+fix.Position = UDim2.new(0, 0, 1, -5)
+fix.Size = UDim2.new(1, 0, 0, 5)
+
+local txt = Instance.new("TextLabel")
+txt.Parent = top
+txt.BackgroundTransparency = 1
+txt.Size = UDim2.new(1, 0, 1, 0)
+txt.Font = Enum.Font.GothamBold
+txt.Text = "RIVALS PRO"
+txt.TextColor3 = Color3.fromRGB(240, 240, 240)
+txt.TextSize = 14
+
+local holder = Instance.new("Frame")
+holder.Parent = main
+holder.BackgroundTransparency = 1
+holder.Position = UDim2.new(0, 0, 0, 35)
+holder.Size = UDim2.new(1, 0, 1, -35)
+
+function drag(obj)
+    local dragging, dragInput, dragStart, startPos
+    
+    obj.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = obj.Position
+            
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    
+    obj.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    
+    uis.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            local target = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+            tween:Create(obj, TweenInfo.new(0.1), {Position = target}):Play()
+        end
+    end)
+end
+
+drag(main)
+
+function toggle(text, y_off, flag)
+    local btn = Instance.new("TextButton")
+    btn.Parent = holder
+    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 45)
+    btn.Position = UDim2.new(0.05, 0, 0, y_off)
+    btn.Size = UDim2.new(0.9, 0, 0, 32)
+    btn.AutoButtonColor = false
+    btn.Text = ""
+    
+    local bc = Instance.new("UICorner")
+    bc.CornerRadius = UDim.new(0, 6)
+    bc.Parent = btn
+    
+    local bs = Instance.new("UIStroke")
+    bs.Color = Color3.fromRGB(60, 60, 70)
+    bs.Thickness = 1
+    bs.Parent = btn
+    
+    local lbl = Instance.new("TextLabel")
+    lbl.Parent = btn
+    lbl.BackgroundTransparency = 1
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.Size = UDim2.new(1, -10, 1, 0)
+    lbl.Font = Enum.Font.GothamSemibold
+    lbl.Text = text
+    lbl.TextColor3 = Color3.fromRGB(200, 200, 200)
+    lbl.TextSize = 13
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local ind = Instance.new("Frame")
+    ind.Parent = btn
+    ind.BackgroundColor3 = cfg[flag] and Color3.fromRGB(0, 255, 120) or Color3.fromRGB(255, 60, 60)
+    ind.Position = UDim2.new(1, -20, 0.5, -4)
+    ind.Size = UDim2.new(0, 8, 0, 8)
+    
+    local ic = Instance.new("UICorner")
+    ic.CornerRadius = UDim.new(1, 0)
+    ic.Parent = ind
+    
+    btn.MouseButton1Click:Connect(function()
+        cfg[flag] = not cfg[flag]
+        local on = cfg[flag]
+        local col = on and Color3.fromRGB(0, 255, 120) or Color3.fromRGB(255, 60, 60)
+        
+        tween:Create(ind, TweenInfo.new(0.2), {BackgroundColor3 = col}):Play()
+        tween:Create(lbl, TweenInfo.new(0.2), {TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 200, 200)}):Play()
+    end)
+end
+
+toggle("ESP Enabled", 5, "esp")
+toggle("Rainbow Mode", 45, "rainbow")
+
+local openBtn = Instance.new("TextButton")
+openBtn.Name = "Toggle"
+openBtn.Parent = gui
+openBtn.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+openBtn.Position = UDim2.new(0, 20, 0.5, -20)
+openBtn.Size = UDim2.new(0, 40, 0, 40)
+openBtn.Font = Enum.Font.GothamBold
+openBtn.Text = "UI"
+openBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+openBtn.TextSize = 14
+openBtn.AutoButtonColor = false
+
+local oc = Instance.new("UICorner")
+oc.CornerRadius = UDim.new(0, 8)
+oc.Parent = openBtn
+
+local os = Instance.new("UIStroke")
+os.Color = Color3.fromRGB(50, 50, 60)
+os.Thickness = 1.5
+os.Parent = openBtn
+
+drag(openBtn)
+
+openBtn.MouseButton1Click:Connect(function()
+    main.Visible = not main.Visible
+end)
+
+local cache = {}
+
+function checkTeam(p)
+    local myTeam = lp:GetAttribute("TeamID")
+    local theirTeam = p:GetAttribute("TeamID")
+    if myTeam and theirTeam and myTeam == theirTeam then return true end
+    if p.Team and lp.Team and p.Team == lp.Team then return true end
+    return false
+end
+
+function loop()
+    local r_col = Color3.fromHSV(tick() % 2 / 2, 1, 1)
+    
+    for p, data in pairs(cache) do
+        if cfg.esp and p and p.Parent and data.char and data.char.Parent then
+            local hum = data.char:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Health > 0 then
+                local isTeam = checkTeam(p)
+                local col
+                
+                if isTeam then
+                    col = Color3.fromRGB(0, 170, 255)
+                else
+                    if cfg.rainbow then
+                        col = r_col
+                    else
+                        col = Color3.fromRGB(255, 50, 50)
+                    end
+                end
+                
+                data.hl.OutlineColor = col
+                data.txt.TextColor3 = col
+                data.bar.BackgroundColor3 = isTeam and col or Color3.fromHSV(math.clamp(hum.Health / hum.MaxHealth, 0, 1) * 0.3, 1, 1)
+                data.bar.Size = UDim2.new(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 0, 1, 0)
+                
+                data.hl.Enabled = true
+                data.bb.Enabled = true
+            else
+                data.hl.Enabled = false
+                data.bb.Enabled = false
+            end
+        else
+            if data.hl then data.hl.Enabled = false end
+            if data.bb then data.bb.Enabled = false end
+        end
+    end
+end
+
+function add(p)
+    if p == lp then return end
+    
+    local function charAdded(c)
+        if cache[p] then 
+            if cache[p].hl then cache[p].hl:Destroy() end
+            if cache[p].bb then cache[p].bb:Destroy() end
+        end
+
+        local hl = Instance.new("Highlight")
+        hl.FillColor = Color3.fromRGB(0, 0, 0)
+        hl.FillTransparency = 0.7
+        hl.OutlineTransparency = 0
+        hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        hl.Parent = c
+
+        local head = c:WaitForChild("Head", 5)
+        if not head then return end
+
+        local bb = Instance.new("BillboardGui")
+        bb.Adornee = head
+        bb.Size = UDim2.new(5, 0, 1.2, 0)
+        bb.StudsOffset = Vector3.new(0, 2.5, 0)
+        bb.AlwaysOnTop = true
+        bb.Parent = c
+
+        local txt = Instance.new("TextLabel")
+        txt.Parent = bb
+        txt.BackgroundTransparency = 1
+        txt.Size = UDim2.new(1, 0, 0.7, 0)
+        txt.TextColor3 = Color3.fromRGB(255, 255, 255)
+        txt.TextStrokeTransparency = 0
+        txt.Font = Enum.Font.GothamBold
+        txt.TextScaled = true
+        txt.Text = p.DisplayName
+
+        local bg = Instance.new("Frame")
+        bg.Parent = bb
+        bg.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        bg.BorderSizePixel = 0
+        bg.Size = UDim2.new(0.6, 0, 0.1, 0)
+        bg.Position = UDim2.new(0.2, 0, 0.85, 0)
+
+        local bar = Instance.new("Frame")
+        bar.Parent = bg
+        bar.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        bar.BorderSizePixel = 0
+        bar.Size = UDim2.new(1, 0, 1, 0)
+
+        cache[p] = {
+            hl = hl,
+            bb = bb,
+            txt = txt,
+            bar = bar,
+            char = c
+        }
+    end
+
+    p.CharacterAdded:Connect(charAdded)
+    if p.Character then charAdded(p.Character) end
+end
+
+for _, p in pairs(players:GetPlayers()) do add(p) end
+players.PlayerAdded:Connect(add)
+players.PlayerRemoving:Connect(function(p)
+    if cache[p] then
+        if cache[p].hl then cache[p].hl:Destroy() end
+        if cache[p].bb then cache[p].bb:Destroy() end
+        cache[p] = nil
+    end
+end)
+
+getgenv().rivals_conn = run.RenderStepped:Connect(loop)
